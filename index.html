@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>The Job Hunt Ledger</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f6f1e7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ledger">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" id="touchIcon">
+<style>
+:root{
+  --paper:#f6f1e7; --paper2:#fffdf8; --ink:#1f1c17; --muted:#7a7164; --rule:#d9cfbd;
+  --wish:#8c7a5b; --applied:#2f5d8a; --interview:#c17a14; --offer:#2e7d4f; --rejected:#a8433a;
+  --accent:#d4492f;
+  --display:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --body:"Avenir Next","Gill Sans","Gill Sans MT","Trebuchet MS",sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:14px;
+  background-image:radial-gradient(rgba(120,100,70,.06) 1px,transparent 1px);background-size:4px 4px;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(64px + env(safe-area-inset-bottom)) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+header{max-width:1320px;margin:0 auto;padding:36px 28px 8px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:20px;justify-content:space-between;border-bottom:2px solid var(--ink)}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,56px);margin:0;line-height:.95;letter-spacing:-.02em}
+h1 em{color:var(--accent);font-style:italic}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.btn{font-family:var(--body);font-size:13px;border:1.5px solid var(--ink);background:var(--paper2);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:600;transition:transform .15s, box-shadow .15s}
+button:hover,.btn:hover{transform:translate(-1px,-1px);box-shadow:2px 2px 0 var(--ink)}
+button.primary{background:var(--ink);color:var(--paper2)}
+button.primary:hover{box-shadow:2px 2px 0 var(--accent)}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:8px 14px}
+.seg button.on{background:var(--ink);color:var(--paper2)}
+.seg button:hover{transform:none;box-shadow:none}
+
+.wrap{max-width:1320px;margin:0 auto;padding:0 28px}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--rule)}
+.stat{padding:18px 16px;border-right:1px dashed var(--rule)}
+.stat:last-child{border-right:0}
+.stat .n{font-family:var(--display);font-size:38px;line-height:1}
+.stat .l{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.funnel{height:6px;display:flex;margin:14px 0 0;border-radius:3px;overflow:hidden;background:var(--rule)}
+.funnel span{display:block;height:100%;transition:width .4s}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:18px 0}
+.toolbar input,.toolbar select{font-family:var(--body);font-size:13px;padding:8px 12px;border:1.5px solid var(--rule);border-radius:8px;background:var(--paper2);color:var(--ink)}
+.toolbar input{flex:1;min-width:200px}
+.toolbar input:focus,.toolbar select:focus{outline:none;border-color:var(--ink)}
+.alert{font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:600}
+
+/* Board */
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.col{background:rgba(255,253,248,.55);border:1px solid var(--rule);border-radius:12px;min-height:360px;display:flex;flex-direction:column;min-width:0}
+.col.over{background:#fffaf0;border-color:var(--ink);border-style:dashed}
+.col-h{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--c)}
+.col-h b{font-family:var(--display);font-size:19px;font-weight:400}
+.col-h small{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.cards{padding:10px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card{background:var(--paper2);border:1px solid var(--rule);border-left:4px solid var(--c);border-radius:8px;padding:12px;cursor:grab;box-shadow:0 1px 0 rgba(0,0,0,.04);transition:transform .15s, box-shadow .15s;animation:pop .35s ease both}
+.card:hover{transform:rotate(-.6deg) translateY(-2px);box-shadow:3px 4px 0 rgba(31,28,23,.12)}
+.card.dragging{opacity:.4}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card .co{font-family:var(--display);font-size:17px;line-height:1.15}
+.card .ro{color:var(--muted);font-size:12.5px;margin-top:2px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.tag{font-family:var(--mono);font-size:10.5px;padding:2px 7px;border-radius:4px;background:var(--paper);color:var(--muted)}
+.tag.due{background:#fbe3dc;color:var(--accent);font-weight:700}
+.tag.soon{background:#fbf0d6;color:#8a5a00}
+.stars{color:var(--accent);letter-spacing:1px;font-size:11px}
+.empty{font-family:var(--display);font-style:italic;color:var(--muted);text-align:center;padding:24px 8px;font-size:14px}
+
+/* Table */
+table{width:100%;border-collapse:collapse;background:var(--paper2);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:12px;border-bottom:2px solid var(--ink);cursor:pointer;white-space:nowrap;user-select:none}
+td{padding:11px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr:hover td{background:#fbf6ec}
+tbody tr{cursor:pointer}
+td .co{font-family:var(--display);font-size:16px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fff;background:var(--c)}
+.tablewrap{overflow-x:auto}
+
+/* Modal */
+.scrim{position:fixed;inset:0;background:rgba(31,28,23,.35);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.scrim.open{display:flex}
+.modal{background:var(--paper2);border:2px solid var(--ink);border-radius:14px;box-shadow:8px 8px 0 var(--ink);width:min(640px,100%);max-height:90vh;overflow:auto;padding:26px}
+.modal h2{font-family:var(--display);font-weight:400;font-size:30px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.modal input,.modal select,.modal textarea{width:100%;font-family:var(--body);font-size:14px;padding:9px 11px;border:1.5px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink)}
+.modal input:focus,.modal select:focus,.modal textarea:focus{outline:none;border-color:var(--ink)}
+.modal textarea{min-height:90px;resize:vertical}
+.rate{display:flex;gap:4px;font-size:22px;cursor:pointer;color:var(--rule)}
+.rate span.on{color:var(--accent)}
+.mfoot{display:flex;justify-content:space-between;margin-top:20px;gap:8px}
+.danger{border-color:var(--rejected);color:var(--rejected)}
+.timeline{margin-top:6px;font-family:var(--mono);font-size:11.5px;color:var(--muted);line-height:1.7}
+.toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper2);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;font-size:13px;z-index:60}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+@media (max-width:1000px){.board{grid-template-columns:repeat(5,minmax(240px,1fr));overflow-x:auto;padding-bottom:10px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+@media print{
+  .actions,.toolbar,.scrim,.toast,.seg{display:none!important}
+  body{padding:0;background-image:none}
+  .board{grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
+  .card{break-inside:avoid;animation:none;box-shadow:none}
+  @page{size:landscape;margin:12mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="kicker" id="today"></div>
+    <h1>The Job Hunt <em>Ledger</em></h1>
+  </div>
+  <div class="actions">
+    <div class="seg"><button id="vBoard" class="on">Board</button><button id="vTable">Table</button></div>
+    <button id="exportBtn">Export CSV</button>
+    <label class="btn" style="margin:0;font-family:var(--body);font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink)">Import<input type="file" id="importFile" accept=".csv,.json" hidden></label>
+    <button class="primary" id="addBtn">+ New application</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats" id="stats"></div>
+  <div class="funnel" id="funnel"></div>
+  <div class="toolbar">
+    <input id="q" placeholder="Search company, role, location, notes…">
+    <select id="fPri"><option value="">All priorities</option><option value="3">★★★ only</option><option value="2">★★ and up</option></select>
+    <select id="sort"><option value="updated">Recently updated</option><option value="applied">Date applied</option><option value="follow">Follow-up date</option><option value="priority">Priority</option><option value="company">Company A–Z</option></select>
+    <span class="alert" id="alert"></span>
+  </div>
+  <div id="view"></div>
+</div>
+
+<div class="scrim" id="scrim">
+  <form class="modal" id="form" autocomplete="off">
+    <h2 id="mTitle">New application</h2>
+    <div class="grid">
+      <div><label>Company *</label><input name="company" required></div>
+      <div><label>Role *</label><input name="role" required></div>
+      <div><label>Stage</label><select name="status"></select></div>
+      <div><label>Priority</label><div class="rate" id="rate"><span data-v="1">★</span><span data-v="2">★</span><span data-v="3">★</span></div></div>
+      <div><label>Date applied</label><input type="date" name="applied"></div>
+      <div><label>Next follow‑up</label><input type="date" name="follow"></div>
+      <div><label>Location / remote</label><input name="location" placeholder="London · Hybrid"></div>
+      <div><label>Salary range</label><input name="salary" placeholder="£70–85k"></div>
+      <div><label>Contact</label><input name="contact" placeholder="Recruiter name / email"></div>
+      <div><label>Source</label><input name="source" placeholder="LinkedIn, referral…"></div>
+      <div class="full"><label>Job posting link</label><input type="url" name="link" placeholder="https://"></div>
+      <div class="full"><label>Notes</label><textarea name="notes" placeholder="Interview rounds, questions to prep, impressions…"></textarea></div>
+      <div class="full"><label>Stage history</label><div class="timeline" id="hist">—</div></div>
+    </div>
+    <div class="mfoot">
+      <button type="button" class="danger" id="delBtn">Delete</button>
+      <span style="display:flex;gap:8px"><button type="button" id="cancelBtn">Cancel</button><button class="primary" type="submit">Save</button></span>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STAGES=[
+  {k:'wish',n:'Wishlist',c:'var(--wish)'},
+  {k:'applied',n:'Applied',c:'var(--applied)'},
+  {k:'interview',n:'Interviewing',c:'var(--interview)'},
+  {k:'offer',n:'Offer',c:'var(--offer)'},
+  {k:'rejected',n:'Closed',c:'var(--rejected)'}
+];
+const S=Object.fromEntries(STAGES.map(s=>[s.k,s]));
+const KEY='jobHuntLedger.v1';
+let apps=JSON.parse(localStorage.getItem(KEY)||'null');
+const iso=d=>d.toISOString().slice(0,10);
+const daysFrom=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+if(!apps){
+  apps=[
+    {company:'Example Co',role:'Product Designer',status:'interview',priority:3,applied:daysFrom(-12),follow:daysFrom(1),location:'London · Hybrid',salary:'£70–80k',source:'Referral',notes:'Sample entry. Edit or delete me. Second round with design lead next week.'},
+    {company:'Sample Labs',role:'Senior PM',status:'applied',priority:2,applied:daysFrom(-5),follow:daysFrom(-1),location:'Remote',source:'LinkedIn',notes:'Sample entry.'},
+    {company:'Placeholder Inc',role:'Research Lead',status:'wish',priority:2,location:'Berlin',notes:'Sample entry. Apply by Friday.'}
+  ].map(a=>({id:crypto.randomUUID(),updated:Date.now(),history:[{s:a.status,d:iso(new Date())}],contact:'',link:'',salary:'',source:'',...a}));
+  save(false);
+}
+let view='board',sortKey='updated',sortDir=-1,editing=null,pri=0;
+
+function save(r=true){localStorage.setItem(KEY,JSON.stringify(apps));if(r)render()}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=d=>d?new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+const diff=d=>Math.round((new Date(d+'T00:00')-new Date(iso(new Date())+'T00:00'))/864e5);
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800)}
+
+function filtered(){
+  const q=document.getElementById('q').value.toLowerCase().trim();
+  const p=+document.getElementById('fPri').value||0;
+  let r=apps.filter(a=>(!q||[a.company,a.role,a.location,a.notes,a.contact,a.source].join(' ').toLowerCase().includes(q))&&(a.priority||0)>=p);
+  const sk=document.getElementById('sort').value;
+  const cmp={updated:(a,b)=>b.updated-a.updated,applied:(a,b)=>(b.applied||'').localeCompare(a.applied||''),
+    follow:(a,b)=>(a.follow||'9999').localeCompare(b.follow||'9999'),priority:(a,b)=>(b.priority||0)-(a.priority||0),
+    company:(a,b)=>a.company.localeCompare(b.company)};
+  return r.sort(cmp[sk]);
+}
+
+function followTag(a){
+  if(!a.follow||a.status==='rejected')return'';
+  const d=diff(a.follow);
+  if(d<0)return`<span class="tag due">Follow up · ${-d}d overdue</span>`;
+  if(d===0)return`<span class="tag due">Follow up today</span>`;
+  if(d<=3)return`<span class="tag soon">Follow up ${fmt(a.follow)}</span>`;
+  return`<span class="tag">Follow up ${fmt(a.follow)}</span>`;
+}
+const stars=n=>n?`<span class="stars">${'★'.repeat(n)}</span>`:'';
+
+function renderStats(){
+  const c=k=>apps.filter(a=>a.status===k).length;
+  const sent=apps.filter(a=>a.status!=='wish').length;
+  const resp=apps.filter(a=>['interview','offer'].includes(a.status)||a.history?.some(h=>h.s==='interview')).length;
+  const rate=sent?Math.round(resp/sent*100):0;
+  document.getElementById('stats').innerHTML=
+    STAGES.map(s=>`<div class="stat"><div class="n">${c(s.k)}</div><div class="l"><span class="dot" style="background:${s.c}"></span>${s.n}</div></div>`).join('')+
+    `<div class="stat"><div class="n">${rate}<span style="font-size:20px">%</span></div><div class="l">Interview rate</div></div>`;
+  const tot=apps.length||1;
+  document.getElementById('funnel').innerHTML=STAGES.map(s=>`<span style="width:${c(s.k)/tot*100}%;background:${s.c}"></span>`).join('');
+  const due=apps.filter(a=>a.follow&&a.status!=='rejected'&&diff(a.follow)<=0).length;
+  document.getElementById('alert').textContent=due?`● ${due} follow-up${due>1?'s':''} due`:'';
+}
+
+function renderBoard(list){
+  const v=document.getElementById('view');
+  v.innerHTML=`<div class="board">${STAGES.map(s=>{
+    const items=list.filter(a=>a.status===s.k);
+    return`<div class="col" data-s="${s.k}" style="--c:${s.c}">
+      <div class="col-h"><b>${s.n}</b><small>${items.length}</small></div>
+      <div class="cards">${items.map((a,i)=>`<div class="card" draggable="true" data-id="${a.id}" style="--c:${s.c};animation-delay:${i*30}ms">
+        <div class="co">${esc(a.company)}</div><div class="ro">${esc(a.role)}</div>
+        <div class="meta">${stars(a.priority)}${a.location?`<span class="tag">${esc(a.location)}</span>`:''}${a.applied?`<span class="tag">Applied ${fmt(a.applied)}</span>`:''}${followTag(a)}</div>
+      </div>`).join('')||`<div class="empty">${s.k==='wish'?'Roles you\'re eyeing':'Drag cards here'}</div>`}</div></div>`}).join('')}</div>`;
+  v.querySelectorAll('.card').forEach(el=>{
+    el.onclick=()=>openForm(el.dataset.id);
+    el.ondragstart=e=>{e.dataTransfer.setData('text',el.dataset.id);el.classList.add('dragging')};
+    el.ondragend=()=>el.classList.remove('dragging');
+  });
+  v.querySelectorAll('.col').forEach(col=>{
+    col.ondragover=e=>{e.preventDefault();col.classList.add('over')};
+    col.ondragleave=()=>col.classList.remove('over');
+    col.ondrop=e=>{e.preventDefault();col.classList.remove('over');move(e.dataTransfer.getData('text'),col.dataset.s)};
+  });
+}
+function move(id,s){
+  const a=apps.find(x=>x.id===id);if(!a||a.status===s)return;
+  a.status=s;a.updated=Date.now();(a.history=a.history||[]).push({s,d:iso(new Date())});
+  if(s==='applied'&&!a.applied)a.applied=iso(new Date());
+  save();toast(`${a.company} → ${S[s].n}${s==='offer'?' 🎉':''}`);
+}
+
+function renderTable(list){
+  const v=document.getElementById('view');
+  v.innerHTML=`<div class="tablewrap"><table><thead><tr><th>Company</th><th>Role</th><th>Stage</th><th>Priority</th><th>Applied</th><th>Follow-up</th><th>Location</th><th>Salary</th><th>Link</th></tr></thead><tbody>
+  ${list.map(a=>`<tr data-id="${a.id}"><td><span class="co">${esc(a.company)}</span></td><td>${esc(a.role)}</td>
+    <td><span class="pill" style="--c:${S[a.status].c}">${S[a.status].n}</span></td><td>${stars(a.priority)}</td>
+    <td>${fmt(a.applied)}</td><td>${followTag(a)||''}</td><td>${esc(a.location)}</td><td>${esc(a.salary)}</td>
+    <td>${a.link?`<a href="${esc(a.link)}" target="_blank" onclick="event.stopPropagation()">Posting ↗</a>`:''}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">Nothing matches.</td></tr>'}
+  </tbody></table></div>`;
+  v.querySelectorAll('tbody tr[data-id]').forEach(tr=>tr.onclick=()=>openForm(tr.dataset.id));
+}
+
+function render(){renderStats();const l=filtered();view==='board'?renderBoard(l):renderTable(l)}
+
+/* form */
+const form=document.getElementById('form'),scrim=document.getElementById('scrim');
+form.status.innerHTML=STAGES.map(s=>`<option value="${s.k}">${s.n}</option>`).join('');
+function setPri(n){pri=n;document.querySelectorAll('#rate span').forEach(s=>s.classList.toggle('on',+s.dataset.v<=n))}
+document.querySelectorAll('#rate span').forEach(s=>s.onclick=()=>setPri(pri===+s.dataset.v?0:+s.dataset.v));
+function openForm(id,status){
+  editing=id?apps.find(a=>a.id===id):null;
+  form.reset();
+  const a=editing||{status:status||'wish',applied:'',priority:0};
+  ['company','role','status','applied','follow','location','salary','contact','source','link','notes'].forEach(k=>form[k].value=a[k]||'');
+  setPri(a.priority||0);
+  document.getElementById('mTitle').textContent=editing?editing.company:'New application';
+  document.getElementById('delBtn').style.visibility=editing?'visible':'hidden';
+  document.getElementById('hist').innerHTML=editing?.history?.length?editing.history.map(h=>`${fmt(h.d)} — ${S[h.s]?.n||h.s}`).join('<br>'):'Recorded automatically as you move between stages.';
+  scrim.classList.add('open');setTimeout(()=>form.company.focus(),50);
+}
+function close(){scrim.classList.remove('open')}
+form.onsubmit=e=>{
+  e.preventDefault();
+  const d=Object.fromEntries(new FormData(form));d.priority=pri;
+  if(editing){
+    if(editing.status!==d.status)(editing.history=editing.history||[]).push({s:d.status,d:iso(new Date())});
+    Object.assign(editing,d,{updated:Date.now()});toast('Saved');
+  }else{
+    apps.push({...d,id:crypto.randomUUID(),updated:Date.now(),history:[{s:d.status,d:iso(new Date())}]});toast('Added '+d.company);
+  }
+  save();close();
+};
+document.getElementById('delBtn').onclick=()=>{if(editing&&confirm(`Delete ${editing.company}?`)){apps=apps.filter(a=>a!==editing);save();close();toast('Deleted')}};
+document.getElementById('cancelBtn').onclick=close;
+scrim.onclick=e=>{if(e.target===scrim)close()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='n'&&!scrim.classList.contains('open')&&document.activeElement.tagName!=='INPUT'){e.preventDefault();openForm()}});
+document.getElementById('addBtn').onclick=()=>openForm();
+
+/* view + filters */
+const vb=document.getElementById('vBoard'),vt=document.getElementById('vTable');
+vb.onclick=()=>{view='board';vb.classList.add('on');vt.classList.remove('on');render()};
+vt.onclick=()=>{view='table';vt.classList.add('on');vb.classList.remove('on');render()};
+['q','fPri','sort'].forEach(i=>document.getElementById(i).oninput=render);
+
+/* export / import */
+const COLS=['company','role','status','priority','applied','follow','location','salary','contact','source','link','notes'];
+document.getElementById('exportBtn').onclick=()=>{
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const csv=[COLS.join(','),...apps.map(a=>COLS.map(k=>q(k==='status'?S[a.status].n:a[k])).join(','))].join('\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  Object.assign(document.createElement('a'),{href:url,download:`job-applications-${iso(new Date())}.csv`}).click();
+};
+function parseCSV(t){
+  const rows=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++}else if(c==='"')q=false;else f+=c}
+    else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!=='\r')f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}return rows;
+}
+document.getElementById('importFile').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;const txt=await file.text();let added=[];
+  try{
+    if(file.name.endsWith('.json'))added=JSON.parse(txt);
+    else{const [h,...rs]=parseCSV(txt);const hd=h.map(x=>x.trim().toLowerCase());
+      added=rs.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(hd.map((k,i)=>[k,r[i]])));}
+    added=added.map(a=>{const st=STAGES.find(s=>s.k===a.status||s.n.toLowerCase()===String(a.status||'').toLowerCase())?.k||'wish';
+      return{...a,status:st,priority:+a.priority||0,id:crypto.randomUUID(),updated:Date.now(),history:[{s:st,d:iso(new Date())}]}}).filter(a=>a.company);
+    apps.push(...added);save();toast(`Imported ${added.length}`);
+  }catch(err){toast('Could not read that file')}
+  e.target.value='';
+};
+
+document.getElementById('today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · press N to add';
+render();
+
+/* Mobile: tap-to-move since drag-and-drop doesn't work on touch screens */
+if(matchMedia('(pointer:coarse)').matches){
+  document.getElementById('today').textContent+=' · tap a card, change Stage to move it';
+}
+
+/* Offline support + home-screen install */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+/* Fallback home-screen icon if apple-touch-icon.png hasn't been added yet */
+(function(){
+  const img=new Image();img.onerror=()=>{
+    const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');
+    x.fillStyle='#f6f1e7';x.fillRect(0,0,180,180);
+    x.fillStyle='#1f1c17';x.fillRect(0,132,180,6);
+    x.font='italic 110px Georgia, serif';x.textAlign='center';x.fillStyle='#d4492f';x.fillText('L',90,118);
+    document.getElementById('touchIcon').href=c.toDataURL('image/png');
+  };img.src='apple-touch-icon.png';
+})();
+</script>
+</body>
+</html>
